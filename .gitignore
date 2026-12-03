@@ -1,0 +1,20 @@
+# Go build and test outputs
+*.exe
+*.test
+*.out
+/build/
+/dist/
+
+# Air live-reload temporary files
+/tmp/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
