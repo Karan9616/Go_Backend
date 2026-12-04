@@ -1,98 +1,82 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
-	"io"
+
 	"log"
 	"net/http"
-	"strings"
 	"uuid"
-	"encoding/json"
 )
 
 type server struct {
 	addr string
 }
 
-func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-
-	//Get Users
-
-	if r.Method == "GET" && r.URL.Path == "/users" {
-
-		w.WriteHeader(http.StatusOK) //200 status code
-		usersList := []User{}
-		for _, user := range users {
-		    usersList = append(usersList,user)
-			
-		}
-		json.NewEncoder(w).Encode(usersList)
-		return
+func (s *server) getUsersHandler(w http.ResponseWriter, r *http.Request) {
+	//200 status code
+	usersList := []User{}
+	for _, user := range users {
+		usersList = append(usersList, user)
 
 	}
 
-	//Post Users
+	writeJson(w, http.StatusOK, usersList)
+	
+}
 
-	if r.Method == "POST" && r.URL.Path == "/users" {
-
-		body, err := io.ReadAll(r.Body)
-		if err != nil {
-			log.Println(err)
+func (s * server) createUserHandler(w http.ResponseWriter, r *http.Request){
+	var req createUserRequest
+		// the below step is reading Json from request body and converting it into the
+		// also make sure teh Decode(&req) , it passes a pointer to req for the decoder to fill in.
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "Invalid JSON request body", http.StatusBadRequest)
 			return
 		}
 
-		if string(body) == "" {
+		if req.Name == "" {
 			http.Error(w, "The User name canot be empty!!!", http.StatusBadRequest)
 			return
 		}
 		newID := uuid.New().String()
-		
 
 		newUser := User{
 			ID:   newID,
-			Name: string(body),
+			Name: req.Name,
 		}
-        fmt.Println("hey the New User is--> ", newUser.ID ,newUser.Name)
+		fmt.Println("hey the New User is--> ", newUser.ID, newUser.Name)
 		users[newID] = newUser
 
-		w.WriteHeader(http.StatusCreated) // 201
-		fmt.Fprintln(w, "User Created")
-		return
-	}
-
-	//Get User by ID  /user/:id
-
-	if r.Method == "GET"  {
+		writeJson(w, http.StatusCreated, newUser)
 		
-		parts := strings.Split(r.URL.Path,"/")
+}
 
-        //  /users/42 -> ["","users","42"]
-		if len(parts) == 3 && parts[1] == "users"{
-			id := parts[2]
+func (s *server) getUserByIdHandler(w http.ResponseWriter, r *http.Request) {
+		
+			id := r.PathValue("id")
 
-			user,exists := users[id]
+			user, exists := users[id]
 			if !exists {
-				http.Error(w,"user not found",http.StatusNotFound)
+				http.Error(w, "user not found", http.StatusNotFound)
 				return
 			}
 			
-			json.NewEncoder(w).Encode(user)
-			return 
-		}
-		
-	}
-	http.Error(w, "You are trying to accesss a Route that doesnot exist", http.StatusNotFound)
 
+			writeJson(w, http.StatusOK, user)
 }
 
 func main() {
 	srv := &server{addr: ":8080"}
 
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /users",srv.getUsersHandler )
+	mux.HandleFunc("POST /users",srv.createUserHandler)
+	mux.HandleFunc("GET /users/{id}",srv.getUserByIdHandler)
+
 	log.Println("Server is Running")
 
 	// ListenAndServe starts the server with the address and HTTP handler.
-	if err := http.ListenAndServe(srv.addr, srv); err != nil {
+	if err := http.ListenAndServe(srv.addr, mux); err != nil {
 		log.Fatal(err)
 	}
 }
