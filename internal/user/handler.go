@@ -2,10 +2,10 @@ package user
 
 import (
 	"ECommerce_APP/internal/platform/httpx"
-	"context"
 	"encoding/json"
 	"net/http"
 	"fmt"
+
 )
 
 // this file is mainly for handling the User HTTP request and then send request to Service.go file
@@ -17,6 +17,14 @@ type Handler struct {
 
 func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
+}
+
+func (h *Handler) Register( mux *http.ServeMux){
+	mux.HandleFunc("GET /users",h.list)
+	mux.HandleFunc("POST /users",h.create)
+	mux.HandleFunc("GET /users/{id}",h.get )
+
+
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -55,6 +63,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	newUser,err :=h.svc.Create(ctx,req)
 	if err !=nil {
 		http.Error(w, "user not created", http.StatusInternalServerError) //500 
+		return
 	}
 	httpx.WriteJson(w, http.StatusCreated, newUser)
 }

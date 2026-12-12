@@ -2,7 +2,7 @@ package httpx
 
 
 // this file contains the reusable utilities 
-// A reusable Utilities - These are Function manuallu created because u can 
+// A reusable Utilities - These are Function manuallY created because u can 
 // put in all the recurring code into a single function and use it again . 
 // It makes the code file look good
 

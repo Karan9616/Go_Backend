@@ -2,8 +2,9 @@ package user
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
-	"uuid"
 )
 
 type Repository interface {
@@ -39,7 +40,11 @@ func (s *Service) Create(ctx context.Context, payload createUserRequest) (User,e
 
 		return User{},ErrNameRequired
 	}
-	newID := uuid.New().String()
+	idBytes := make([]byte, 16)
+	if _, err := rand.Read(idBytes); err != nil {
+		return User{}, fmt.Errorf("generate user id: %w", err)
+	}
+	newID := hex.EncodeToString(idBytes)
 
 	newUser := User{
 		ID:   newID,
