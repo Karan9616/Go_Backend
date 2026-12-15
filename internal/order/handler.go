@@ -18,6 +18,7 @@ func NewHandler(svc *Service) *Handler {
 
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /orders", h.placeOrder)
+	mux.HandleFunc("GET /orders", h.getAllOrders)
 	mux.HandleFunc("GET /orders/{id}", h.getOrder)
 }
 
@@ -58,4 +59,14 @@ func (h *Handler) getOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJson(w, http.StatusOK, order)
+}
+
+func (h *Handler) getAllOrders(w http.ResponseWriter, r *http.Request) {
+	orders, err := h.svc.GetAllOrders(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	httpx.WriteJson(w, http.StatusOK, orders)
 }

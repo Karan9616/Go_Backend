@@ -12,6 +12,7 @@ import (
 type Repository interface {
 	Create(ctx context.Context, o Order) (Order, error)
 	ByID(ctx context.Context, orderID string) (Order, error)
+	GetAllOrders(ctx context.Context) ([]Order, error)
 }
 
 type Service struct {
@@ -66,5 +67,9 @@ func (s *Service) Get(ctx context.Context, id string) (Order, error) {
 	}
 
 	return order, nil
+}
+
+func (s *Service) GetAllOrders(ctx context.Context) ([]Order, error) {
+	return s.repo.GetAllOrders(ctx)
 }
 

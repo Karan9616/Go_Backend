@@ -1,8 +1,8 @@
 package order
 
 import (
-	"sync"
 	"context"
+	"sync"
 )
 
 type MemoryRepository struct {
@@ -30,4 +30,15 @@ func (r *MemoryRepository) ByID(_ context.Context, id string) (Order , error ){
 		return Order{}, ErrNotFound
 	}
 	return o, nil
+}
+
+func (r *MemoryRepository) GetAllOrders(_ context.Context) ([]Order, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	orders := make([]Order, 0, len(r.orders))
+	for _, o := range r.orders {
+		orders = append(orders, o)
+	}
+	return orders, nil
 }
