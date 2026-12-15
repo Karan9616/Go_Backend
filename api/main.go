@@ -14,10 +14,6 @@ import (
 	"net/http"
 )
 
-type server struct {
-	addr string
-}
-
 func main() {
 	//STORAGE ---> SERVICE ---> TRANSPORT LAYER
 
@@ -27,13 +23,13 @@ func main() {
 	userSvc := user.NewServer(userRepo)
 	userHandler := user.NewHandler(userSvc)
 
-	orderRepo := order.NewMemoryRepository()
-	orderSvc := order.NewServer(orderRepo)
-	orderHandler := order.NewHandler(orderSvc)
-
 	productRepo := product.NewMemoryRepository()
 	productSvc := product.NewServer(productRepo)
 	productHandler := product.NewHandler(productSvc)
+
+	orderRepo := order.NewMemoryRepository()
+	orderSvc := order.NewServer(orderRepo, productRepo)
+	orderHandler := order.NewHandler(orderSvc)
 
 	mux := http.NewServeMux()
 	userHandler.Register(mux)
@@ -43,7 +39,7 @@ func main() {
 	if err := product.Seed(ctx, productRepo); err != nil {
 		log.Fatal("products no seeded")
 	}
-    log.Println("Product List has been Seeded")
+	log.Println("Product List has been Seeded")
 	srv := &http.Server{
 		Addr:              ":8080",
 		Handler:           mux,

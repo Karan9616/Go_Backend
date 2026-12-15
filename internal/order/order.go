@@ -6,6 +6,7 @@ import "errors"
 var (
 	ErrCustomerRequired = errors.New("customer is mandatory")
 	ErrNotFound         = errors.New("order not found")
+	ErrProductNotFound  = errors.New("Product Not Found")
 )
 
 type Status string

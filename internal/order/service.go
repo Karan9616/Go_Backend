@@ -1,11 +1,12 @@
 package order
 
 import (
+	"ECommerce_APP/internal/product"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"time"
 	"fmt"
+	"time"
 )
 
 type Repository interface {
@@ -15,12 +16,14 @@ type Repository interface {
 
 type Service struct {
 	repo Repository
+	products product.Repository
 }
 
-func NewServer(repo Repository) *Service {
+func NewServer(repo Repository,products product.Repository) *Service {
 
 	return &Service{
 		repo: repo,
+		products: products ,
 	}
 }
 
@@ -29,6 +32,13 @@ func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order,
 		return Order{}, ErrCustomerRequired
 	}
     
+	//here i will be checking that when user Places an Order , The order Item list has only the existing Products in the ProductList
+	for _,value := range req.Items {
+		
+		if _,err := s.products.ByID(ctx,value.ProductID);err != nil{
+			return Order{}, fmt.Errorf(" %q  %w", value.ProductID, ErrProductNotFound )
+		}
+	}
 	idBytes := make([]byte, 16)
 	if _, err := rand.Read(idBytes); err != nil {
 		return Order{}, fmt.Errorf("generate Order form Customer: %w", err)
