@@ -4,6 +4,7 @@ package main
 // main.go---> handle.go -----> Service.go -----> Memory.go
 
 import (
+	"ECommerce_APP/internal/auth"
 	"ECommerce_APP/internal/order"
 	"ECommerce_APP/internal/product"
 	"ECommerce_APP/internal/user"
@@ -19,9 +20,16 @@ func main() {
 
 	ctx := context.Background()
 
+	
+
+	
+
 	userRepo := user.NewMemoryRepository()
 	userSvc := user.NewServer(userRepo)
 	userHandler := user.NewHandler(userSvc)
+
+	authSvc := auth.NewService(userRepo)
+	authHandler := *auth.NewHandler(authSvc)
 
 	productRepo := product.NewMemoryRepository()
 	productSvc := product.NewServer(productRepo)
@@ -32,6 +40,7 @@ func main() {
 	orderHandler := order.NewHandler(orderSvc)
 
 	mux := http.NewServeMux()
+	authHandler.Register(mux)
 	userHandler.Register(mux)
 	orderHandler.Register(mux)
 	productHandler.Register(mux)

@@ -10,6 +10,7 @@ import (
 type Repository interface {
 	Create(ctx context.Context, u User) (User,error)
 	ByID(ctx context.Context, id string) (User, error)
+	ByEmail(ctx context.Context, email string) (User, error)   // this interface is used to Authenticate the user during Login 
 	List(ctx context.Context) ([]User, error)
 }
 

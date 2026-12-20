@@ -15,11 +15,11 @@ func NewMemoryRepository() *MemoryRepository {
 	return &MemoryRepository{users: make(map[string]User)}
 }
 
-func (r *MemoryRepository) Create(_ context.Context, u User) (User,error) {
+func (r *MemoryRepository) Create(_ context.Context, u User) (User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.users[u.ID] = u
-	return u,nil
+	return u, nil
 }
 
 func (r *MemoryRepository) ByID(_ context.Context, id string) (User, error) {
@@ -41,4 +41,18 @@ func (r *MemoryRepository) List(_ context.Context) ([]User, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
+}
+
+func (r *MemoryRepository) ByEmail(ctx context.Context,email string,) (User, error) {
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	for _, u := range r.users {
+		if u.Email == email {
+			return u, nil
+		}
+	}
+
+	return User{}, ErrNotFound
 }
