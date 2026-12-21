@@ -42,13 +42,10 @@ func (h *Handler) placeOrder(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		return
 	}
-	if req.CustomerID != "" && req.CustomerID != identity.UserID {
-		http.Error(w, "cannot place order for another user", http.StatusForbidden)
-		return
-	}
-	req.CustomerID = identity.UserID
+	
+	customerID := identity.UserID
 
-	order, err := h.svc.PlaceOrder(ctx, req)
+	order, err := h.svc.PlaceOrder(ctx,customerID, req)
 	if err != nil {
 		if errors.Is(err, ErrCustomerRequired) {
 			http.Error(w, err.Error(), http.StatusBadRequest)

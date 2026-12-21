@@ -28,8 +28,8 @@ func NewServer(repo Repository,products product.Repository) *Service {
 	}
 }
 
-func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order, error) {
-	if req.CustomerID == "" {
+func (s *Service) PlaceOrder(ctx context.Context, customerID string, req PlaceOrderRequest) (Order, error) {
+	if customerID == "" {
 		return Order{}, ErrCustomerRequired
 	}
     
@@ -48,7 +48,7 @@ func (s *Service) PlaceOrder(ctx context.Context, req PlaceOrderRequest) (Order,
 	
 	order := Order{
 		ID:         newID,
-		CustomerID: req.CustomerID,
+		CustomerID: customerID,
 		Status:     StatusPending,
 		CreatedAt:  time.Now().UTC(),
 	}

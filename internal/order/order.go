@@ -26,7 +26,6 @@ type OrderItemInput struct {
 }
 
 type PlaceOrderRequest struct {
-	CustomerID string `json:"customer_id"`
 	Items []OrderItemInput `json:"items"`
 }
 
