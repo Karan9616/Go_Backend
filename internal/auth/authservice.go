@@ -17,11 +17,12 @@ type Repository interface {
 }
 
 type Service struct {
-	repo Repository
+	repo         Repository
+	tokenManager *TokenManager
 }
 
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(userrepo Repository, tokenManager *TokenManager) *Service {
+	return &Service{repo: userrepo, tokenManager: tokenManager}
 }
 
 func (s *Service) Register(ctx context.Context, req RegisterRequest) (user.User, error) {
@@ -58,4 +59,31 @@ func (s *Service) Register(ctx context.Context, req RegisterRequest) (user.User,
 		return user.User{}, fmt.Errorf("create user: %w", err)
 	}
 	return created, nil
+}
+
+func (s *Service) Login(ctx context.Context, req LoginRequest) (string, error) {
+	if err := validateLoginRequest(req); err != nil {
+		return "", err
+	}
+
+	u, err := s.repo.ByEmail(ctx, req.Email)
+	if errors.Is(err, user.ErrNotFound) {
+		return "", ErrInvalidCredentials
+	}
+	if err != nil {
+		return "", fmt.Errorf("find user by email: %w", err)
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)); err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) || errors.Is(err, bcrypt.ErrHashTooShort) {
+			return "", ErrInvalidCredentials
+		}
+		return "", fmt.Errorf("compare password hash: %w", err)
+	}
+
+	token, err := s.tokenManager.GenerateAccessToken(u)
+	if err != nil {
+		return "", fmt.Errorf("generate access token: %w", err)
+	}
+	return token, nil
 }

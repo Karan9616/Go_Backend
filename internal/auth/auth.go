@@ -12,6 +12,7 @@ var (
 	ErrInvalidEmail     = errors.New("email is invalid")
 	ErrPasswordRequired = errors.New("password is required")
 	ErrEmailTaken       = errors.New("email is already present")
+	ErrInvalidCredentials = errors.New("invalid email or password")
 )
 
 type RegisterRequest struct {
@@ -29,6 +30,20 @@ func validateRegisterRequest(req RegisterRequest) error {
 	if strings.TrimSpace(req.Name) == "" {
 		return ErrNameRequired
 	}
+	if strings.TrimSpace(req.Email) == "" {
+		return ErrEmailRequired
+	}
+	address, err := mail.ParseAddress(req.Email)
+	if err != nil || address.Address != req.Email {
+		return ErrInvalidEmail
+	}
+	if strings.TrimSpace(req.Password) == "" {
+		return ErrPasswordRequired
+	}
+	return nil
+}
+
+func validateLoginRequest(req LoginRequest) error {
 	if strings.TrimSpace(req.Email) == "" {
 		return ErrEmailRequired
 	}

@@ -9,26 +9,38 @@ import (
 	"ECommerce_APP/internal/product"
 	"ECommerce_APP/internal/user"
 	"context"
+	"errors"
+	"os"
+	"strings"
 	"time"
 
 	"log"
 	"net/http"
+
+	"github.com/joho/godotenv"
 )
 
 func main() {
 	//STORAGE ---> SERVICE ---> TRANSPORT LAYER
 
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Println("failed to load .env: ", err)
+		log.Println("Set the JWT Secret in the environment variable")
+	}
+
 	ctx := context.Background()
 
-	
-
-	
+	tokenSecret := os.Getenv("JWT_SECRET")
+	if strings.TrimSpace(tokenSecret) == "" {
+		log.Fatal("JWT_SECRET must be set")
+	}
 
 	userRepo := user.NewMemoryRepository()
 	userSvc := user.NewServer(userRepo)
 	userHandler := user.NewHandler(userSvc)
 
-	authSvc := auth.NewService(userRepo)
+	tokenManager := auth.NewTokenManager(tokenSecret)
+	authSvc := auth.NewService(userRepo, tokenManager)
 	authHandler := *auth.NewHandler(authSvc)
 
 	productRepo := product.NewMemoryRepository()
