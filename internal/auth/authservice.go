@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log"
 
 	"ECommerce_APP/internal/user"
+
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -82,6 +84,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (string, error) {
 	}
 
 	token, err := s.tokenManager.GenerateAccessToken(u)
+	log.Println("HEy the JWT token for USER Email:",u.Email,"JWT TOKEN --->",token)
 	if err != nil {
 		return "", fmt.Errorf("generate access token: %w", err)
 	}

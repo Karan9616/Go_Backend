@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"ECommerce_APP/internal/auth"
 	"ECommerce_APP/internal/platform/httpx"
 )
 
@@ -16,10 +17,10 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-func (h *Handler) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /orders", h.placeOrder)
-	mux.HandleFunc("GET /orders", h.getAllOrders)
-	mux.HandleFunc("GET /orders/{id}", h.getOrder)
+func (h *Handler) Register(mux *http.ServeMux, authMiddleware *auth.Middleware) {
+	mux.Handle("POST /orders", authMiddleware.Authenticate(authMiddleware.RequireRole("customer")(http.HandlerFunc(h.placeOrder))))
+	mux.Handle("GET /orders", authMiddleware.Authenticate(http.HandlerFunc(h.getAllOrders)))
+	mux.Handle("GET /orders/{id}", authMiddleware.Authenticate(http.HandlerFunc(h.getOrder)))
 }
 
 func (h *Handler) placeOrder(w http.ResponseWriter, r *http.Request) {
@@ -33,6 +34,19 @@ func (h *Handler) placeOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
+    
+
+	// this ensures that customer can’t place an order on behalf of another user by changing customer_id in the JSON
+	identity, ok := auth.GetIdentity(r.Context())
+	if !ok {
+		http.Error(w, "unauthenticated", http.StatusUnauthorized)
+		return
+	}
+	if req.CustomerID != "" && req.CustomerID != identity.UserID {
+		http.Error(w, "cannot place order for another user", http.StatusForbidden)
+		return
+	}
+	req.CustomerID = identity.UserID
 
 	order, err := h.svc.PlaceOrder(ctx, req)
 	if err != nil {
