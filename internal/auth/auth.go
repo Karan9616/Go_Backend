@@ -26,6 +26,23 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
+// this is what the Login and Refersh token endpoints will return to the client
+type TokenPair struct {
+    AccessToken  string `json:"access_token"`
+    RefreshToken string `json:"refresh_token"`
+    TokenType    string `json:"token_type"`
+    ExpiresIn    int64  `json:"expires_in"`
+}
+
+type RefreshRequest struct {
+    RefreshToken string `json:"refresh_token"`
+}
+
+type LogoutRequest struct {
+    RefreshToken string `json:"refresh_token"`
+}
+
+
 func validateRegisterRequest(req RegisterRequest) error {
 	if strings.TrimSpace(req.Name) == "" {
 		return ErrNameRequired

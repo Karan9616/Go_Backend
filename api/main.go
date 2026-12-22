@@ -40,7 +40,16 @@ func main() {
 	userHandler := user.NewHandler(userSvc)
 
 	tokenManager := auth.NewTokenManager(tokenSecret)
-	authSvc := auth.NewService(userRepo, tokenManager)
+
+	// Create refresh-token repository.
+	refreshTokenRepo := auth.NewMemoryRefreshTokenRepository()
+
+	// Inject both repositories and the token manager.
+	authSvc := auth.NewService(
+		userRepo,
+		tokenManager,
+		refreshTokenRepo,
+	)
 	authHandler := *auth.NewHandler(authSvc)
 
 	//Setting up Middleware
@@ -57,14 +66,13 @@ func main() {
 	mux := http.NewServeMux()
 	authHandler.Register(mux)
 	userHandler.Register(mux)
-	orderHandler.Register(mux,authMiddleware)
+	orderHandler.Register(mux, authMiddleware)
 	productHandler.Register(mux)
 
 	if err := product.Seed(ctx, productRepo); err != nil {
 		log.Fatal("products no seeded")
 	}
 	log.Println("Product List has been Seeded")
-
 
 	srv := &http.Server{
 		Addr:              ":8080",

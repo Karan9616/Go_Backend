@@ -7,6 +7,10 @@ import (
 
     "github.com/golang-jwt/jwt/v5"
     "ECommerce_APP/internal/user"
+     "crypto/rand"
+    "crypto/sha256"
+    "encoding/base64"
+    "encoding/hex"
 )
 
 type Claims struct {
@@ -79,4 +83,28 @@ func (tm *TokenManager) ValidateAccessToken(
     }
 
     return claims, nil
+}
+
+// Refersh Token Generation and Validation
+
+func GenerateRefreshToken() (string, error) {
+
+    randomBytes := make([]byte, 32)
+
+    if _, err := rand.Read(randomBytes); err != nil {
+        return "", err
+    }
+
+    return base64.RawURLEncoding.EncodeToString(randomBytes), nil
+}
+
+// hashRefreshToken computes the SHA-256 hash of the given refresh token.
+// For passwords, bcrypt is appropriate because passwords often have limited entropy and are guessable.
+
+// For randomly generated 256-bit tokens, SHA-256 is appropriate because brute-forcing the token is computationally infeasible.
+func HashRefreshToken(token string) string {
+
+    hash := sha256.Sum256([]byte(token))
+
+    return hex.EncodeToString(hash[:])
 }
