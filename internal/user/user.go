@@ -1,6 +1,9 @@
 package user
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
 var (
 	ErrNotFound = errors.New("User Not Found!!!")
@@ -20,6 +23,7 @@ type User struct {
 	Email        string `json:"email"`
     PasswordHash string `json:"-"`            // The - tells Go's JSON encoder to ignore that field.
     Role         Role   `json:"role"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 type createUserRequest struct {

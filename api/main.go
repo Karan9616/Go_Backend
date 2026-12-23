@@ -5,6 +5,7 @@ package main
 
 import (
 	"ECommerce_APP/internal/auth"
+	"ECommerce_APP/internal/database"
 	"ECommerce_APP/internal/order"
 	"ECommerce_APP/internal/product"
 	"ECommerce_APP/internal/user"
@@ -28,6 +29,23 @@ func main() {
 		log.Println("Set the JWT Secret in the environment variable")
 	}
 
+	 databaseURL := os.Getenv("DATABASE_URL")
+
+    if strings.TrimSpace(databaseURL) == "" {
+        log.Fatal("DATABASE_URL must be set")
+    }
+
+	  // 2. Initialize PostgreSQL.
+    db, err := database.NewPostgresDB(databaseURL)
+
+    if err != nil {
+        log.Fatal("database connection failed:", err)
+    }
+
+    defer db.Close()
+
+    log.Println("Connected to PostgreSQL")
+
 	ctx := context.Background()
 
 	tokenSecret := os.Getenv("JWT_SECRET")
@@ -35,14 +53,14 @@ func main() {
 		log.Fatal("JWT_SECRET must be set")
 	}
 
-	userRepo := user.NewMemoryRepository()
+	userRepo := user.NewPostgresRepository(db)
 	userSvc := user.NewServer(userRepo)
 	userHandler := user.NewHandler(userSvc)
 
 	tokenManager := auth.NewTokenManager(tokenSecret)
 
 	// Create refresh-token repository.
-	refreshTokenRepo := auth.NewMemoryRefreshTokenRepository()
+	refreshTokenRepo := auth.NewPostgresRefreshTokenRepository(db)
 
 	// Inject both repositories and the token manager.
 	authSvc := auth.NewService(
@@ -55,11 +73,11 @@ func main() {
 	//Setting up Middleware
 	authMiddleware := auth.NewMiddleware(tokenManager)
 
-	productRepo := product.NewMemoryRepository()
+	productRepo := product.NewPostgresRepository(db)
 	productSvc := product.NewServer(productRepo)
 	productHandler := product.NewHandler(productSvc)
 
-	orderRepo := order.NewMemoryRepository()
+	orderRepo := order.NewPostgresRepository(db)
 	orderSvc := order.NewServer(orderRepo, productRepo)
 	orderHandler := order.NewHandler(orderSvc)
 
